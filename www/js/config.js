@@ -33,20 +33,11 @@ var AppConfig = (function () {
 	};
 
 	/* ---------------------------------------------------------------
-	 * Pipeline tracking on Account.
-	 * Custom columns must be created in the Power Apps maker portal
-	 * (see README). Until then the app falls back to standard fields.
+	 * Pipeline tracking on Account — standard Dataverse fields only,
+	 * no custom columns required.
 	 * --------------------------------------------------------------- */
 	var pipeline = {
-		useCustom: false, // flip to true once custom columns exist & are enabled in Woodford
-		custom: {
-			stage: "new_salesstage",
-			value: "new_estimatedvalue",
-			closeDate: "new_expectedclosedate",
-			probability: "new_closeprobability",
-			nextStep: "new_nextstep"
-		},
-		fallback: {
+		fields: {
 			stage: "accountcategorycode",   // Choice: repurposed as stage bucket
 			value: "creditlimit",           // Money: repurposed as estimated value
 			closeDate: null,
@@ -54,30 +45,19 @@ var AppConfig = (function () {
 			nextStep: null
 		},
 		stageOptions: {
-			custom: {
-				100000000: "Prospecting",
-				100000001: "Qualification",
-				100000002: "Proposal",
-				100000003: "Negotiation",
-				100000004: "Closed Won",
-				100000005: "Closed Lost"
-			},
-			fallback: {
-				1: "Preferred Customer",
-				2: "Standard"
-			}
+			1: "Preferred Customer",
+			2: "Standard"
 		},
 		/* chart palette (ordered) */
 		stageColors: ["#0066CC", "#8931B1", "#F25481", "#F2A854", "#00A88E", "#94A3B8"]
 	};
 
 	function pipelineField(key) {
-		var map = pipeline.useCustom ? pipeline.custom : pipeline.fallback;
-		return map[key] || null;
+		return pipeline.fields[key] || null;
 	}
 
 	function pipelineStageLabels() {
-		return pipeline.useCustom ? pipeline.stageOptions.custom : pipeline.stageOptions.fallback;
+		return pipeline.stageOptions;
 	}
 
 	/* ---------------------------------------------------------------

@@ -7,6 +7,7 @@ Offline-HTML Sales CRM app for Resco Mobile CRM, built with **standard Dataverse
 - **Project:** ESSENTIAL (`db7abd6f-8573-f111-ab0e-7c1e5236c7c6`)
 - **Deployed to:** project `www\` folder in Dataverse (via Resco MCP)
 - **Local source:** `www/` in this repository — always edit locally, then re-upload.
+
 ## Data model (standard tables only)
 
 | Table | Role |
@@ -59,32 +60,19 @@ then calls OpenRouter's Chat Completions API through `MobileCRM.Services.HttpWeb
 3. Open any Account — the summary card loads automatically (uses the `openrouter/free` model with zero-data-retention routing).
 
 No API key is bundled in source code; each user supplies their own.
-## Custom pipeline columns to create on Account (manual, one-time)
 
-The Resco MCP cannot create Dataverse columns. Create these in the
-**Power Apps maker portal → Tables → Account → Columns**:
+## Sales Pipeline fields (standard columns only)
 
-| Display name | Logical name | Type | Details |
-|---|---|---|---|
-| Sales Stage | `new_salesstage` | Choice (local) | 100000000 Prospecting, 100000001 Qualification, 100000002 Proposal, 100000003 Negotiation, 100000004 Closed Won, 100000005 Closed Lost |
-| Estimated Value | `new_estimatedvalue` | Currency | precision 2 |
-| Expected Close Date | `new_expectedclosedate` | Date only | |
-| Probability | `new_closeprobability` | Whole number | min 0, max 100 |
-| Next Step | `new_nextstep` | Single line of text | max length 200 |
+The Sales Pipeline section on the Account form uses standard Dataverse fields only —
+no custom columns are required or created:
 
-> If your publisher prefix is not `new_`, adjust the logical names in
-> `www/js/config.js` (`pipeline.custom`).
+| Pipeline concept | Dataverse field | Type |
+|---|---|---|
+| Stage | `accountcategorycode` | Choice (repurposed as stage bucket: Preferred Customer / Standard) |
+| Estimated value | `creditlimit` | Currency |
 
-After creating the columns:
-
-1. Enable them in the Resco project (Woodford → Entities → Account, or via MCP
-   `patchEntityConfig` with `fields.enable`).
-2. In `www/js/config.js` set `pipeline.useCustom = true`.
-3. Re-upload `config.js` and publish.
-
-**Until then** the app falls back to standard fields so it works immediately:
-`accountcategorycode` (stage bucket), `creditlimit` (estimated value), `industrycode`.
-These fallback fields have already been enabled on the project entity.
+These fields are already enabled on the project entity, so the pipeline section works immediately
+with no manual setup in the Power Apps maker portal or Woodford.
 
 ## Publish & test checklist
 
@@ -97,6 +85,7 @@ These fallback fields have already been enabled on the project entity.
 5. Smoke test: Accounts list → open account → AI summary (if key set), pipeline section, contacts, timeline;
    Calendar → switch Agenda/Daily/Weekly/Monthly; create a new Task and Appointment;
    Settings → switch theme/language and confirm UI updates.
+
 ## Redeploying changes
 
 Files are plain JS/HTML/CSS (no build step). To redeploy a file, use the Resco MCP
