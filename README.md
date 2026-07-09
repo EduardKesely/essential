@@ -44,20 +44,25 @@ Open **Settings** from the gear icon on the Home screen (`#/settings`):
 
 | Setting | Storage | Notes |
 |---|---|---|
-| AI API Key | `localStorage` (`crm_settings`) | OpenRouter key (`sk-or-v1-…`); required for AI summaries |
+| AI API Key | `localStorage` (`crm_settings`) | OpenAI key (`sk-…`) or OpenRouter key (`sk-or-v1-…`); required for AI summaries |
 | Theme | `localStorage` | Light or dark (`data-theme` on `<body>`) |
 | Language | `localStorage` | `en`, `de`, `es`, or `ja` |
 
 ## AI Executive Summary (Account form)
 
-When an OpenRouter API key is saved in Settings, opening an Account shows an **AI Executive Summary**
+When an API key is saved in Settings, opening an Account shows an **AI Executive Summary**
 card at the top of the form. The module gathers account, contact, and activity data via FetchXml,
-then calls OpenRouter's Chat Completions API through `MobileCRM.Services.HttpWebRequest`
-(Resco WebViews block outbound `fetch`/`XHR`).
+then calls the provider's Chat Completions API through `MobileCRM.Services.HttpWebRequest`
+(Resco WebViews block outbound `fetch`/`XHR`). The provider is auto-detected from the key format:
 
-1. Create a key at [openrouter.ai/keys](https://openrouter.ai/keys).
+| Key format | Provider | Model used |
+|---|---|---|
+| `sk-or-v1-…` | [OpenRouter](https://openrouter.ai/keys) | `openrouter/free` (zero-data-retention routing) |
+| `sk-…` / `sk-proj-…` | [OpenAI](https://platform.openai.com/api-keys) | `gpt-4o-mini` |
+
+1. Create a key with either provider (link above).
 2. In the app: **Home → Settings → AI API Key** → paste the key → Save.
-3. Open any Account — the summary card loads automatically (uses the `openrouter/free` model with zero-data-retention routing).
+3. Open any Account — the summary card loads automatically.
 
 No API key is bundled in source code; each user supplies their own.
 

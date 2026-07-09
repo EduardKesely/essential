@@ -5,11 +5,12 @@
  * Standard Dataverse tables ONLY (account, contact, task, phonecall,
  * email, appointment, systemuser). No opportunity/quote/incident/order.
  *
- * Data is gathered via DataService.fetchList (FetchXml) and sent to
- * OpenRouter's OpenAI-compatible Chat Completions API through
- * MobileCRM.Services.HttpWebRequest — the native HTTP path, because Resco
- * WebViews block outbound XHR/fetch.
+ * Data is gathered via DataService.fetchList (FetchXml) and sent to either
+ * OpenAI's or OpenRouter's Chat Completions API (auto-detected from the key
+ * format) through MobileCRM.Services.HttpWebRequest — the native HTTP path,
+ * because Resco WebViews block outbound XHR/fetch.
  *   HttpWebRequest: https://github.com/Resconet/JSBridge/wiki/MobileCRM.Services.HttpWebRequest
+ *   OpenAI API:     https://platform.openai.com/docs/api-reference/chat
  *   OpenRouter API: https://openrouter.ai/docs/api-reference/chat-completion
  *   Free router:    https://openrouter.ai/openrouter/free
  * ========================================================================= */
@@ -17,20 +18,32 @@ var AISummary = (function () {
 	"use strict";
 
 	/* ── Config ─────────────────────────────────────────────────────────
-	 * OpenRouter API key is set per user in Settings (AppSettings.apiKey).
-	 * Keys look like "sk-or-v1-…".
-	 * OPENROUTER_MODEL "openrouter/free" auto-selects a free model per call.
-	 * Zero-Data-Retention is enforced per request so CRM data is never
-	 * stored/trained on. Web search is disabled on the free tier.
+	 * API key is set per user in Settings (AppSettings.apiKey). The provider
+	 * is auto-detected from the key format:
+	 *   "sk-or-v1-…"           → OpenRouter (openrouter/free model)
+	 *   "sk-…" / "sk-proj-…"   → OpenAI directly (gpt-4o-mini model)
+	 * Zero-Data-Retention is enforced per request on OpenRouter so CRM data
+	 * is never stored/trained on. Web search is disabled on the free tier.
 	 * ------------------------------------------------------------------- */
-	var OPENROUTER_MODEL   = "openrouter/free";
-	var ENABLE_ZDR         = true;             /* route only to zero-data-retention endpoints */
+	var OPENROUTER_MODEL  = "openrouter/free";
+	var OPENAI_MODEL       = "gpt-4o-mini";
+	var ENABLE_ZDR         = true;             /* OpenRouter only: route to zero-data-retention endpoints */
 	var ENABLE_WEB_SEARCH  = false;            /* free tier: no "Latest Account News" */
 	var APP_LABEL = "Essential";
 	var PROJECT_LABEL = "Sales CRM";
 	/* optional attribution headers shown in OpenRouter dashboards */
 	var OR_REFERER = "https://www.resco.net/";
 	var OR_TITLE   = "Resco Essential Sales CRM";
+
+	/* ── Provider detection ──────────────────────────────────────────────
+	 * OpenRouter keys always start with "sk-or-v1-". OpenAI keys start with
+	 * "sk-" (legacy) or "sk-proj-" (project-scoped) but never "sk-or-v1-".
+	 * ------------------------------------------------------------------- */
+	function providerOf(key) {
+		if (/^sk-or-v1-/.test(key)) { return "openrouter"; }
+		if (/^sk-/.test(key)) { return "openai"; }
+		return null;
+	}
 
 	/* ── tiny DOM/format helpers (module-local) ─────────────────────────── */
 	function el(html) {
@@ -315,24 +328,31 @@ var AISummary = (function () {
 			if (j.choices && j.choices[0] && j.choices[0].finish_reason) {
 				return fail("Empty response (finish_reason: " + j.choices[0].finish_reason + ").");
 			}
-			return fail("Empty response from OpenRouter.");
+			return fail("Empty response from AI provider.");
 		} catch (e) { fail("JSON parse error: " + e.message); }
 	}
-	function httpErr(code, txt) {
+	function httpErr(code, txt, provider) {
 		try { var ej = JSON.parse(txt || "{}"); if (ej.error && (ej.error.message || typeof ej.error === "string")) { return (ej.error.message || ej.error) + " (HTTP " + code + ")"; } } catch (ignore) {}
-		if (code === 429) { return "Rate limited (HTTP 429). Free-tier OpenRouter allows 50 requests/day, 20/min \u2014 try again shortly."; }
+		if (code === 429) {
+			return provider === "openai"
+				? "Rate limited (HTTP 429). Check your OpenAI usage/billing \u2014 try again shortly."
+				: "Rate limited (HTTP 429). Free-tier OpenRouter allows 50 requests/day, 20/min \u2014 try again shortly.";
+		}
+		if (code === 401) { return "Unauthorized (HTTP 401). The API key was rejected \u2014 check Settings \u2192 AI API Key."; }
 		return "HTTP " + code + " \u2014 " + (txt || "").substring(0, 450);
 	}
-	function handleResp(resp, success, fail) {
+	function handleResp(resp, success, fail, provider) {
 		var code = resp.responseCode != null ? resp.responseCode : resp.status;
 		var txt = resp.responseText || "";
 		if (code === 200) { applyPayload(txt, success, fail); }
-		else { fail(httpErr(code, txt)); }
+		else { fail(httpErr(code, txt, provider)); }
 	}
-	function authHeaders(key) {
+	function authHeaders(key, provider) {
 		var h = { Authorization: "Bearer " + key };
-		if (OR_REFERER) { h["HTTP-Referer"] = OR_REFERER; }
-		if (OR_TITLE) { h["X-Title"] = OR_TITLE; }
+		if (provider === "openrouter") {
+			if (OR_REFERER) { h["HTTP-Referer"] = OR_REFERER; }
+			if (OR_TITLE) { h["X-Title"] = OR_TITLE; }
+		}
 		return h;
 	}
 
@@ -359,8 +379,15 @@ var AISummary = (function () {
 			"- Respect USER_FOCUS. No filler, no repetition, no markdown beyond ## headers and bullets." +
 			(langInstruction ? "\n" + langInstruction : "");
 
+		var key = getKey();
+		if (!key) { return fail("API key not configured. Add your OpenAI or OpenRouter key in Settings."); }
+		var provider = providerOf(key);
+		if (!provider) {
+			return fail("Unrecognized API key format. Use an OpenAI key ('sk-…') or an OpenRouter key ('sk-or-v1-…'). Check Settings \u2192 AI API Key.");
+		}
+
 		var body = {
-			model: OPENROUTER_MODEL,
+			model: provider === "openai" ? OPENAI_MODEL : OPENROUTER_MODEL,
 			messages: [
 				{ role: "system", content: instructions },
 				{ role: "user", content: dataText }
@@ -368,32 +395,31 @@ var AISummary = (function () {
 			max_tokens: 350,
 			temperature: 0.2
 		};
-		if (ENABLE_ZDR) { body.provider = { zdr: true }; }
-		if (ENABLE_WEB_SEARCH) { body.tools = [{ type: "openrouter:web_search" }]; }
+		if (provider === "openrouter") {
+			if (ENABLE_ZDR) { body.provider = { zdr: true }; }
+			if (ENABLE_WEB_SEARCH) { body.tools = [{ type: "openrouter:web_search" }]; }
+		}
 		var payload = JSON.stringify(body);
 
-		var url = "https://openrouter.ai/api/v1/chat/completions";
-		var key = getKey();
-		if (!key) { return fail("OpenRouter API key not configured. Add your key in Settings."); }
-		if (!/^sk-or-v1-/.test(key)) {
-			return fail("API key must be an OpenRouter key (starts with 'sk-or-v1-'). Check Settings \u2192 AI API Key, or visit openrouter.ai/keys.");
-		}
+		var url = provider === "openai"
+			? "https://api.openai.com/v1/chat/completions"
+			: "https://openrouter.ai/api/v1/chat/completions";
 
 		if (typeof MobileCRM !== "undefined" && MobileCRM.Services && MobileCRM.Services.HttpWebRequest) {
 			try {
 				var req = new MobileCRM.Services.HttpWebRequest();
 				req.method = "POST";
 				req.contentType = "application/json";
-				req.headers = authHeaders(key);
+				req.headers = authHeaders(key, provider);
 				req.setBody(payload, "UTF-8");
 				if (typeof req.sendAsync === "function") {
-					req.sendAsync(url).then(function (resp) { handleResp(resp, success, fail); })
+					req.sendAsync(url).then(function (resp) { handleResp(resp, success, fail, provider); })
 						.catch(function (err) {
 							var msg = (err && err.responseText) ? err.responseText : (err && err.message ? err.message : String(err));
 							fail("HttpWebRequest \u2014 " + msg.substring(0, 900));
 						});
 				} else {
-					req.send(url, function (resp) { handleResp(resp, success, fail); }, null);
+					req.send(url, function (resp) { handleResp(resp, success, fail, provider); }, null);
 				}
 			} catch (e) { fail("HttpWebRequest setup failed \u2014 " + (e.message || String(e))); }
 			return;
@@ -401,7 +427,7 @@ var AISummary = (function () {
 
 		var xhr = new XMLHttpRequest();
 		xhr.open("POST", url, true);
-		var h = authHeaders(key);
+		var h = authHeaders(key, provider);
 		Object.keys(h).forEach(function (n) { xhr.setRequestHeader(n, h[n]); });
 		xhr.setRequestHeader("Content-Type", "application/json");
 		xhr.timeout = 90000;
@@ -409,7 +435,7 @@ var AISummary = (function () {
 			if (xhr.readyState !== 4) { return; }
 			if (xhr.status === 200) { applyPayload(xhr.responseText, success, fail); }
 			else if (xhr.status === 0) { fail("XHR blocked \u2014 update app / use HttpWebRequest path."); }
-			else { fail(httpErr(xhr.status, xhr.responseText || "")); }
+			else { fail(httpErr(xhr.status, xhr.responseText || "", provider)); }
 		};
 		xhr.ontimeout = function () { fail("Request timed out after 90s."); };
 		xhr.onerror = function () { fail("XHR blocked \u2014 Resco WebView may disallow outbound HTTP."); };

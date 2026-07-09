@@ -178,8 +178,8 @@ var I18N = (function () {
 		/* ── Settings screen ─────────────────────────────────────────── */
 		settings_title:  { en: "Settings",  de: "Einstellungen", es: "Configuración", ja: "設定" },
 		settings_ai_key_label: { en: "AI API Key", de: "AI API-Schlüssel", es: "Clave API de IA", ja: "AI APIキー" },
-		settings_ai_key_hint:  { en: "OpenRouter key (sk-or-v1-…). Required for AI summaries.", de: "OpenRouter-Schlüssel (sk-or-v1-…). Erforderlich für KI-Zusammenfassungen.", es: "Clave OpenRouter (sk-or-v1-…). Requerida para resúmenes de IA.", ja: "OpenRouterキー (sk-or-v1-…)。AI要約に必要です。" },
-		settings_ai_key_placeholder: { en: "sk-or-v1-…", de: "sk-or-v1-…", es: "sk-or-v1-…", ja: "sk-or-v1-…" },
+		settings_ai_key_hint:  { en: "OpenAI (sk-…) or OpenRouter (sk-or-v1-…) key. Required for AI summaries.", de: "OpenAI- (sk-…) oder OpenRouter-Schlüssel (sk-or-v1-…). Erforderlich für KI-Zusammenfassungen.", es: "Clave de OpenAI (sk-…) u OpenRouter (sk-or-v1-…). Requerida para resúmenes de IA.", ja: "OpenAI (sk-…) または OpenRouter (sk-or-v1-…) キー。AI要約に必要です。" },
+		settings_ai_key_placeholder: { en: "sk-… or sk-or-v1-…", de: "sk-… oder sk-or-v1-…", es: "sk-… o sk-or-v1-…", ja: "sk-… または sk-or-v1-…" },
 		settings_theme_label: { en: "Theme", de: "Design",  es: "Tema",  ja: "テーマ" },
 		settings_theme_light: { en: "Light", de: "Hell",    es: "Claro", ja: "ライト" },
 		settings_theme_dark:  { en: "Dark",  de: "Dunkel",  es: "Oscuro",ja: "ダーク" },
