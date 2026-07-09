@@ -462,6 +462,10 @@ var AppConfig = (function () {
 		{ entity: "appointment", dateField: "scheduledstart" }
 	];
 
+	/* Currency symbol used for pipeline/money display (Dataverse currency is
+	 * org-wide; adjust here if your org uses a different one). */
+	var currencySymbol = "\u20AC";
+
 	return {
 		icons: icons,
 		entities: entities,
@@ -472,6 +476,7 @@ var AppConfig = (function () {
 		pipeline: pipeline,
 		pipelineField: pipelineField,
 		pipelineStageLabels: pipelineStageLabels,
+		currencySymbol: currencySymbol,
 		listPageSize: 50
 	};
 })();

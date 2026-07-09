@@ -288,15 +288,19 @@ var DataService = (function () {
 			var now = new Date();
 			var dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 			var dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-			// upcoming appointments (from now on)
+			var weekEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 8);
+			// upcoming appointments in the next 7 days (bounded window, not "ever")
 			fetchList("appointment", {
 				columns: ["subject", "scheduledstart"],
 				idField: "activityid",
-				conditions: [{ field: "scheduledstart", op: "ge", value: now }],
+				conditions: [
+					{ field: "scheduledstart", op: "ge", value: now },
+					{ field: "scheduledstart", op: "lt", value: weekEnd }
+				],
 				orderBy: "scheduledstart", desc: false, pageSize: 500, page: 1
 			}, function (upcoming) {
 				fetchList("appointment", {
-					columns: ["subject", "scheduledstart", "scheduledend", "location"],
+					columns: ["subject", "scheduledstart", "scheduledend", "location", "regardingobjectid"],
 					idField: "activityid",
 					conditions: [
 						{ field: "scheduledstart", op: "ge", value: dayStart },

@@ -31,12 +31,18 @@
 			if (!v) { return ""; }
 			return fmt.date(v) + " " + fmt.time(v);
 		},
-		money: function (v) {
+		money: function (v, opts) {
 			if (v === null || v === undefined || v === "") { return ""; }
 			if (typeof v === "object" && v.value !== undefined) { v = v.value; }
 			var n = Number(v);
 			if (isNaN(n)) { return ""; }
-			return n.toLocaleString(undefined, { maximumFractionDigits: 0 });
+			var sym = (typeof AppConfig !== "undefined" && AppConfig.currencySymbol) || "";
+			if (opts && opts.abbreviate && Math.abs(n) >= 1000) {
+				var div = Math.abs(n) >= 1000000 ? 1000000 : 1000;
+				var suffix = div === 1000000 ? "M" : "K";
+				return sym + (n / div).toLocaleString(undefined, { maximumFractionDigits: 1 }) + suffix;
+			}
+			return sym + n.toLocaleString(undefined, { maximumFractionDigits: 0 });
 		}
 	};
 
@@ -269,7 +275,7 @@
 			if (!dash) { return; }
 
 			/* KPIs */
-			kpis.querySelector('[data-k="value"]').textContent = fmt.money(dash.totalValue) || "0";
+			kpis.querySelector('[data-k="value"]').textContent = fmt.money(dash.totalValue, { abbreviate: true }) || (AppConfig.currencySymbol + "0");
 			kpis.querySelector('[data-k="accounts"]').textContent = dash.totalAccounts;
 			kpis.querySelector('[data-k="upcoming"]').textContent = dash.upcomingAppointments;
 
@@ -299,13 +305,19 @@
 				today.forEach(function (r) {
 					var p = r.properties;
 					var rid = r.id || p.activityid;
+					var start = p.scheduledstart ? new Date(p.scheduledstart) : null;
 					var end = p.scheduledend ? new Date(p.scheduledend) : null;
 					var done = end && !isNaN(end.getTime()) && end < nowT;
-					var stop = el('<div class="route-stop' + (done ? " done" : "") + '">' +
+					var isNext = !done && next && start && !isNaN(start.getTime()) && start.getTime() === next.getTime();
+					var orgName = (p.regardingobjectid && p.regardingobjectid.primaryName) || "";
+					var subLine = [orgName, p.location].filter(Boolean).join(" \u00B7 ");
+					var stop = el('<div class="route-stop' + (done ? " done" : "") + (isNext ? " next" : "") + '">' +
 						'<div class="route-dot-col"><div class="route-dot"></div></div>' +
 						'<div class="route-time">' + esc(fmt.time(p.scheduledstart)) + "</div>" +
-						'<div class="route-body"><div class="route-title">' + esc(p.subject || I18N.t("cal_no_subject")) + "</div>" +
-						'<div class="route-loc">' + esc(p.location || "") + "</div></div>" +
+						'<div class="route-body"><div class="route-title-row">' +
+						'<div class="route-title">' + esc(p.subject || I18N.t("cal_no_subject")) + "</div>" +
+						(isNext ? '<span class="route-tag">' + esc(I18N.t("home_next_tag")) + "</span>" : "") + "</div>" +
+						'<div class="route-loc">' + esc(subLine) + "</div></div>" +
 						'<div class="route-chev">\u203A</div></div>');
 					stop.onclick = function () {
 						if (rid) { navigate("#/form/appointment/" + DataService.normalizeId(rid)); }
