@@ -187,14 +187,15 @@ var I18N = (function () {
 		settings_saved:       { en: "Settings saved.", de: "Einstellungen gespeichert.", es: "Configuración guardada.", ja: "設定を保存しました。" },
 
 		/* ── AI Summary ──────────────────────────────────────────────── */
-		ai_badge:        { en: "AI Executive Summary", de: "KI-Zusammenfassung", es: "Resumen IA", ja: "AI要約" },
+		ai_badge:        { en: "AI Summary", de: "KI-Zusammenfassung", es: "Resumen IA", ja: "AI要約" },
 		ai_generate:     { en: "Generate AI Summary", de: "KI-Zusammenfassung erstellen", es: "Generar resumen IA", ja: "AI要約を生成" },
 		ai_regenerate:   { en: "Regenerate Summary", de: "Zusammenfassung neu erstellen", es: "Regenerar resumen", ja: "要約を再生成" },
 		ai_copy:         { en: "Copy",   de: "Kopieren", es: "Copiar", ja: "コピー" },
 		ai_copied:       { en: "Copied!", de: "Kopiert!", es: "¡Copiado!", ja: "コピー済み！" },
-		ai_result_title: { en: "Executive Summary", de: "Zusammenfassung", es: "Resumen ejecutivo", ja: "要約" },
+		ai_result_title_previsit:  { en: "Pre-Visit Brief", de: "Besuchsvorbereitung", es: "Resumen previo a la visita", ja: "訪問前ブリーフィング" },
+		ai_result_title_executive: { en: "Executive Summary", de: "Zusammenfassung", es: "Resumen ejecutivo", ja: "要約" },
 		ai_gathering:    { en: "Gathering CRM data\u2026", de: "CRM-Daten werden gesammelt\u2026", es: "Recopilando datos CRM\u2026", ja: "CRMデータを収集中\u2026" },
-		ai_calling:      { en: "Calling OpenRouter\u2026", de: "OpenRouter wird aufgerufen\u2026", es: "Llamando a OpenRouter\u2026", ja: "OpenRouterを呼び出し中\u2026" },
+		ai_calling:      { en: "Generating with AI\u2026", de: "KI erstellt Zusammenfassung\u2026", es: "Generando con IA\u2026", ja: "AIが生成中\u2026" },
 		ai_step_account:       { en: "Account",       de: "Firma",      es: "Cuenta",        ja: "取引先" },
 		ai_step_contacts:      { en: "Contacts",      de: "Kontakte",   es: "Contactos",     ja: "連絡先" },
 		ai_step_tasks:         { en: "Tasks",         de: "Aufgaben",   es: "Tareas",        ja: "タスク" },
@@ -202,10 +203,9 @@ var I18N = (function () {
 		ai_step_emails:        { en: "Emails",        de: "E-Mails",    es: "Correos",       ja: "メール" },
 		ai_step_appointments:  { en: "Appointments",  de: "Termine",    es: "Citas",         ja: "予定" },
 		ai_step_generating:    { en: "Generating summary\u2026", de: "Zusammenfassung wird erstellt\u2026", es: "Generando resumen\u2026", ja: "要約を生成中\u2026" },
-		ai_focus_balanced:     { en: "Balanced",      de: "Ausgewogen", es: "Equilibrado",   ja: "バランス" },
-		ai_focus_executive:    { en: "Executive brief",de: "Kurzfassung",es: "Breve ejecutivo",ja: "エグゼクティブ" },
-		ai_focus_relationship: { en: "Relationship building", de: "Beziehungsaufbau", es: "Construcción de relaciones", ja: "関係構築" },
-		ai_focus_followup:     { en: "Follow-up & risk", de: "Follow-up & Risiko", es: "Seguimiento y riesgo", ja: "フォローアップ" },
+		ai_focus_label:        { en: "Type",          de: "Typ",        es: "Tipo",          ja: "種類" },
+		ai_focus_previsit:     { en: "Pre-visit brief",    de: "Besuchsvorbereitung", es: "Resumen previo a la visita", ja: "訪問前ブリーフィング" },
+		ai_focus_executive:    { en: "Executive summary",  de: "Zusammenfassung",     es: "Resumen ejecutivo",          ja: "エグゼクティブ要約" },
 		ai_not_in_bridge:      { en: "Open this on the device (Resco app) to generate a summary.", de: "Öffnen Sie dies auf dem Gerät (Resco App) um eine Zusammenfassung zu erstellen.", es: "Abra esto en el dispositivo (app Resco) para generar un resumen.", ja: "Rescoアプリ上でこのフォームを開くと要約を生成できます。" },
 
 		/* ── AI language instruction ──────────────────────────────────── */

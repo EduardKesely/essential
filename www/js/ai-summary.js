@@ -148,35 +148,35 @@ var AISummary = (function () {
 			columns: ["fullname", "jobtitle", "emailaddress1", "telephone1", "mobilephone", "statecode", "modifiedon"],
 			idField: "contactid",
 			conditions: [{ field: "parentcustomerid", op: "eq", value: aid }],
-			orderBy: "modifiedon", desc: true, pageSize: 15, page: 1
+			orderBy: "modifiedon", desc: true, pageSize: 25, page: 1
 		}, function (rows) { d.contacts = rows; });
 
 		run("tasks", "task", {
-			columns: ["subject", "description", "scheduledend", "statecode", "prioritycode", "modifiedon"],
+			columns: ["subject", "description", "scheduledend", "statecode", "prioritycode", "modifiedon", "regardingobjectid"],
 			idField: "activityid",
 			conditions: [{ field: "regardingobjectid", op: "eq", value: aid }],
-			orderBy: "modifiedon", desc: true, pageSize: 12, page: 1
+			orderBy: "modifiedon", desc: true, pageSize: 25, page: 1
 		}, function (rows) { d.tasks = rows; });
 
 		run("phonecalls", "phonecall", {
-			columns: ["subject", "description", "directioncode", "scheduledend", "statecode", "modifiedon"],
+			columns: ["subject", "description", "directioncode", "scheduledend", "statecode", "modifiedon", "regardingobjectid"],
 			idField: "activityid",
 			conditions: [{ field: "regardingobjectid", op: "eq", value: aid }],
-			orderBy: "modifiedon", desc: true, pageSize: 12, page: 1
+			orderBy: "modifiedon", desc: true, pageSize: 25, page: 1
 		}, function (rows) { d.phonecalls = rows; });
 
 		run("emails", "email", {
-			columns: ["subject", "description", "directioncode", "statecode", "createdon"],
+			columns: ["subject", "description", "directioncode", "statecode", "createdon", "regardingobjectid"],
 			idField: "activityid",
 			conditions: [{ field: "regardingobjectid", op: "eq", value: aid }],
-			orderBy: "createdon", desc: true, pageSize: 10, page: 1
+			orderBy: "createdon", desc: true, pageSize: 20, page: 1
 		}, function (rows) { d.emails = rows; });
 
 		run("appointments", "appointment", {
-			columns: ["subject", "description", "scheduledstart", "scheduledend", "location", "statecode"],
+			columns: ["subject", "description", "scheduledstart", "scheduledend", "location", "statecode", "regardingobjectid"],
 			idField: "activityid",
 			conditions: [{ field: "regardingobjectid", op: "eq", value: aid }],
-			orderBy: "scheduledstart", desc: true, pageSize: 12, page: 1
+			orderBy: "scheduledstart", desc: true, pageSize: 25, page: 1
 		}, function (rows) { d.appointments = rows; });
 	}
 
@@ -217,11 +217,11 @@ var AISummary = (function () {
 		return lines.join("\n");
 	}
 
-	function buildPrompt(d, focus) {
+	function buildPrompt(d, focusLabel) {
 		var L = [];
 		var acc = d.account;
 		L.push("DATA_SCOPE: Mobile app " + APP_LABEL + " (" + PROJECT_LABEL + "), offline Resco CRM snapshot on device using standard Dataverse tables only (account, contact, task, phonecall, email, appointment). Assembly UTC: " + new Date().toISOString() + ".");
-		L.push("USER_FOCUS: " + focus + " — weight recommendations and tone accordingly.");
+		L.push("USER_FOCUS: " + focusLabel + " — weight recommendations and tone accordingly.");
 		L.push("");
 		L.push("SIGNALS (pre-computed from the CRM rows below; use for trends, do not contradict):");
 		L.push(buildSignals(d));
@@ -261,7 +261,8 @@ var AISummary = (function () {
 		if (appts.length) {
 			appts.forEach(function (a, i) {
 				L.push((i + 1) + ". " + (prop(a, "subject") || "(no subject)") + " | " + fmtDate(prop(a, "scheduledstart")) +
-					" | " + (ACTIVITY_STATE[rawCode(a, "statecode")] || "") + " | " + clip(prop(a, "description"), 120));
+					" | " + (ACTIVITY_STATE[rawCode(a, "statecode")] || "") + (prop(a, "location") ? " | " + prop(a, "location") : "") +
+					" | " + clip(prop(a, "description"), 280));
 			});
 		} else { L.push("None on record in this snapshot"); }
 		L.push("");
@@ -271,7 +272,7 @@ var AISummary = (function () {
 		if (tasks.length) {
 			tasks.forEach(function (t, i) {
 				L.push((i + 1) + ". " + (prop(t, "subject") || "(task)") + " | " + (ACTIVITY_STATE[rawCode(t, "statecode")] || "") +
-					" | due " + fmtDate(prop(t, "scheduledend")) + " | " + clip(prop(t, "description"), 160));
+					" | due " + fmtDate(prop(t, "scheduledend")) + " | " + clip(prop(t, "description"), 320));
 			});
 		} else { L.push("None on record in this snapshot"); }
 		L.push("");
@@ -282,7 +283,7 @@ var AISummary = (function () {
 			calls.forEach(function (p, i) {
 				L.push((i + 1) + ". " + (prop(p, "subject") || "(call)") + " | " + directionLabel(rawCode(p, "directioncode")) +
 					" | " + (ACTIVITY_STATE[rawCode(p, "statecode")] || "") + " | " + fmtDate(prop(p, "scheduledend")) +
-					" | " + clip(prop(p, "description"), 160));
+					" | " + clip(prop(p, "description"), 320));
 			});
 		} else { L.push("None on record in this snapshot"); }
 		L.push("");
@@ -293,7 +294,7 @@ var AISummary = (function () {
 			emails.forEach(function (e, i) {
 				L.push((i + 1) + ". " + (prop(e, "subject") || "(no subject)") + " | " + directionLabel(rawCode(e, "directioncode")) +
 					" | " + (ACTIVITY_STATE[rawCode(e, "statecode")] || "") + " | " + fmtDate(prop(e, "createdon")) +
-					" | " + clip(prop(e, "description"), 180));
+					" | " + clip(prop(e, "description"), 360));
 			});
 		} else { L.push("None on record in this snapshot"); }
 
@@ -356,27 +357,57 @@ var AISummary = (function () {
 		return h;
 	}
 
-	function callAI(dataText, success, fail) {
-		var sections = ENABLE_WEB_SEARCH
-			? "## Snapshot\n## Contacts\n## Activity\n## News\n## Next steps"
-			: "## Snapshot\n## Contacts\n## Activity\n## Next steps";
+	/* ── Focus modes ───────────────────────────────────────────────────────
+	 * Two purpose-built modes instead of a generic "tone" chooser:
+	 *   previsit  — everything a rep needs before walking into a meeting/call:
+	 *               recent activity, open items, key people, concrete talking points.
+	 *   executive — a very short digest of what matters most, for a quick skim.
+	 * ------------------------------------------------------------------- */
+	var FOCUS_MODES = {
+		previsit: {
+			id: "previsit",
+			labelKey: "ai_focus_previsit",
+			label: "Pre-visit brief",
+			resultTitleKey: "ai_result_title_previsit",
+			maxTokens: 700,
+			sections: "## Account Snapshot\n## Key Contacts\n## Recent Activity\n## Open Items\n## Talking Points",
+			rules:
+				"- Total length: 150\u2013220 words. Write in short, scannable bullets, not paragraphs.\n" +
+				"- Account Snapshot: 2\u20133 bullets \u2014 who they are, pipeline stage/value if present, overall relationship health.\n" +
+				"- Key Contacts: list the 2\u20134 most relevant contacts by name with their role, and why they matter (e.g. decision-maker, technical contact).\n" +
+				"- Recent Activity: 3\u20135 bullets summarizing the most recent tasks, calls, emails and appointments \u2014 reference actual subjects/dates/outcomes from the data, not generic phrases.\n" +
+				"- Open Items: list open/overdue tasks and calls by name with due dates, or 'None open' if none.\n" +
+				"- Talking Points: exactly 3 numbered, concrete conversation starters or follow-ups a rep can use in the very next interaction, each tied to a specific fact from the data (e.g. reference a past email, an open task, or an upcoming renewal).\n" +
+				"- Be specific: use real names, dates, and subjects from the CRM data whenever available. Never say 'various' or 'several' when specific facts exist.\n"
+		},
+		executive: {
+			id: "executive",
+			labelKey: "ai_focus_executive",
+			label: "Executive summary",
+			resultTitleKey: "ai_result_title_executive",
+			maxTokens: 350,
+			sections: "## Snapshot\n## Highlights\n## Next Steps",
+			rules:
+				"- Total length: max 100 words. Extremely concise \u2014 scannable in under 15 seconds.\n" +
+				"- Snapshot: 1 bullet \u2014 account + pipeline stage/value if present.\n" +
+				"- Highlights: 2\u20133 bullets max \u2014 the single most important facts (biggest open risk/opportunity, most recent meaningful touch, key contact). Reference specific names/dates when available.\n" +
+				"- Next Steps: exactly 2 numbered actions, tied to CRM facts.\n" +
+				"- No filler, no repetition, no generic statements.\n"
+		}
+	};
+	function focusModeOf(id) { return FOCUS_MODES[id] || FOCUS_MODES.previsit; }
 
+	function callAI(dataText, focusId, success, fail) {
+		var mode = focusModeOf(focusId);
 		var langInstruction = (typeof I18N !== "undefined") ? I18N.t("ai_lang_instruction") : "";
 
 		var instructions =
 			"B2B sales brief for " + APP_LABEL + " (" + PROJECT_LABEL + "). " +
-			"Use ONLY the CRM data in the user message. Never invent facts. " +
-			"Write a VERY SHORT mobile-friendly brief — scannable in under 20 seconds. " +
-			"Use exactly these sections in order:\n" + sections + "\n\n" +
-			"Rules:\n" +
-			"- Total length: max 120 words.\n" +
-			"- Each section: 1 bullet only (2 max for Activity if needed). Short phrases, no paragraphs.\n" +
-			"- Snapshot: account + pipeline stage/value if present.\n" +
-			"- Contacts: top 1–2 names/roles only.\n" +
-			"- Activity: latest touch or 'No recent activity'.\n" +
-			(ENABLE_WEB_SEARCH ? "- News: 1 bullet or 'None found'.\n" : "") +
-			"- Next steps: exactly 2 numbered actions (1. 2.), tied to CRM facts.\n" +
-			"- Respect USER_FOCUS. No filler, no repetition, no markdown beyond ## headers and bullets." +
+			"Use ONLY the CRM data in the user message. Never invent facts \u2014 if information is missing, say so briefly instead of guessing. " +
+			"Ground every bullet in the actual contacts, tasks, calls, emails and appointments provided; cite real names, subjects and dates rather than vague summaries. " +
+			"Use exactly these sections in order:\n" + mode.sections + "\n\n" +
+			"Rules:\n" + mode.rules +
+			"- Respect USER_FOCUS. No markdown beyond ## headers, numbered lists and bullets." +
 			(langInstruction ? "\n" + langInstruction : "");
 
 		var key = getKey();
@@ -392,7 +423,7 @@ var AISummary = (function () {
 				{ role: "system", content: instructions },
 				{ role: "user", content: dataText }
 			],
-			max_tokens: 350,
+			max_tokens: mode.maxTokens,
 			temperature: 0.2
 		};
 		if (provider === "openrouter") {
@@ -499,12 +530,7 @@ var AISummary = (function () {
 	var BOLT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
 
 	function getFocusKeys() {
-		return [
-			{ key: "ai_focus_balanced",     val: "Balanced" },
-			{ key: "ai_focus_executive",    val: "Executive brief" },
-			{ key: "ai_focus_relationship", val: "Relationship building" },
-			{ key: "ai_focus_followup",     val: "Follow-up & risk" }
-		];
+		return [FOCUS_MODES.previsit, FOCUS_MODES.executive];
 	}
 	function getStepLabel(k) {
 		var map = {
@@ -516,7 +542,7 @@ var AISummary = (function () {
 
 	/* ── Mount: build the card and wire the generate flow ───────────────── */
 	function mount(container, accountId, accountName) {
-		var focusVal = "Balanced";
+		var focusVal = "previsit";
 		var lastSummary = "";
 
 		var card = el('<div class="card ai-card"></div>');
@@ -527,13 +553,13 @@ var AISummary = (function () {
 		head.querySelector(".ai-badge-ico").innerHTML = SPARK;
 		card.appendChild(head);
 
-		var focusRow = el('<div class="ai-focus"><span class="ai-focus-lbl">Focus</span></div>');
+		var focusRow = el('<div class="ai-focus"><span class="ai-focus-lbl">' + esc(I18N.t("ai_focus_label")) + '</span></div>');
 		getFocusKeys().forEach(function (f, i) {
-			var chip = el('<button type="button" class="ai-chip' + (i === 0 ? " selected" : "") + '">' + esc(I18N.t(f.key)) + "</button>");
+			var chip = el('<button type="button" class="ai-chip' + (i === 0 ? " selected" : "") + '">' + esc(I18N.t(f.labelKey)) + "</button>");
 			chip.onclick = function () {
 				focusRow.querySelectorAll(".ai-chip").forEach(function (c) { c.classList.remove("selected"); });
 				chip.classList.add("selected");
-				focusVal = f.val;
+				focusVal = f.id;
 			};
 			focusRow.appendChild(chip);
 		});
@@ -556,9 +582,10 @@ var AISummary = (function () {
 		card.appendChild(errBox);
 
 		var resultWrap = el('<div class="ai-result-wrap"><div class="ai-result-hdr"><span class="ai-result-title">' +
-			esc(I18N.t("ai_result_title")) + '</span>' +
+			esc(I18N.t(focusModeOf(focusVal).resultTitleKey)) + '</span>' +
 			'<button class="ai-copy">' + esc(I18N.t("ai_copy")) + '</button></div><div class="ai-result md"></div></div>');
 		var resultBody = resultWrap.querySelector(".ai-result");
+		var resultTitle = resultWrap.querySelector(".ai-result-title");
 		var copyBtn = resultWrap.querySelector(".ai-copy");
 		card.appendChild(resultWrap);
 
@@ -598,8 +625,10 @@ var AISummary = (function () {
 			gather(accountId, markStep, function (data) {
 				markStep("openai", "active");
 				loading.querySelector(".ai-step-main").textContent = I18N.t("ai_calling");
-				var promptText = buildPrompt(data, focusVal);
-				callAI(promptText, function (summary) {
+				var mode = focusModeOf(focusVal);
+				var promptText = buildPrompt(data, mode.label);
+				resultTitle.textContent = I18N.t(mode.resultTitleKey);
+				callAI(promptText, focusVal, function (summary) {
 					markStep("openai", "done");
 					lastSummary = summary;
 					loading.classList.remove("visible");
