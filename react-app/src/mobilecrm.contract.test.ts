@@ -235,10 +235,10 @@ describe('MobileCRM adapter contract', () => {
     expect(state.deleted).toEqual(['account', 'acc-1'])
   })
 
-  it('waits for sync completion and calls synchronizeOnForeground(false)', async () => {
+  it('waits for sync completion and calls synchronizeOnForeground(true)', async () => {
     vi.useFakeTimers()
     const promise = new MobileCrmAdapter().synchronize()
-    expect(state.synchronizeOnForeground).toHaveBeenCalledWith(false)
+    expect(state.synchronizeOnForeground).toHaveBeenCalledWith(true)
     expect(state.synchronize).not.toHaveBeenCalled()
     state.syncCallback?.()
     await expect(promise).resolves.toBeUndefined()

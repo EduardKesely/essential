@@ -106,7 +106,7 @@ describe('bridge conversions and list filters', () => {
     expect(defaultColumns('task')).toEqual(expect.arrayContaining(['subject', 'description', 'modifiedon']))
   })
 
-  it('uses sync-finished registration and synchronizeOnForeground(false)', async () => {
+  it('uses sync-finished registration and synchronizeOnForeground(true)', async () => {
     let onFinished: (() => void) | undefined
     const synchronizeOnForeground = vi.fn()
     vi.stubGlobal('MobileCRM', {
@@ -117,7 +117,7 @@ describe('bridge conversions and list filters', () => {
       },
     })
     const promise = new MobileCrmAdapter().synchronize()
-    expect(synchronizeOnForeground).toHaveBeenCalledWith(false)
+    expect(synchronizeOnForeground).toHaveBeenCalledWith(true)
     onFinished?.()
     await expect(promise).resolves.toBeUndefined()
   })

@@ -206,12 +206,12 @@ export class MobileCrmAdapter implements DataAdapter {
       }
       try {
         MobileCRM.Application.onSyncFinished(done)
-        // Prefer foreground sync (MCP/JSBridge): closes forms if needed and
-        // shows the native progress dialog. forceLogin=false opens credentials
-        // only when the password is not saved — same UX as the native Sync.
-        // synchronize(false) can stay in background and skip the login UI.
+        // forceLogin=true opens the full sync login dialog (URL, user,
+        // organization, password) — same interactive setup screen the user
+        // expects from the native Sync / www experience. forceLogin=false only
+        // shows credentials when the password is not saved.
         if (typeof MobileCRM.Application.synchronizeOnForeground === 'function') {
-          MobileCRM.Application.synchronizeOnForeground(false)
+          MobileCRM.Application.synchronizeOnForeground(true)
         } else {
           MobileCRM.Application.synchronize(false)
         }
