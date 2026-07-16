@@ -1,0 +1,26 @@
+/* Global reset reconciled with App.css (the vanilla Sales CRM visual system).
+ * App.css owns the design tokens, fixed-shell layout, and dark theme via
+ * body[data-theme="dark"]. This file only guarantees the fixed viewport shell
+ * so #app can be a 100dvh flex column and #app-main is the only scroller. */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+#root {
+  height: 100%;
+}
+
+/* React Router's <Link> renders as <a>; the vanilla app never uses anchor
+ * tags, so nothing in App.css resets the UA default blue/underline. Without
+ * this, link text (and any un-styled text nested inside it) renders blue
+ * and underlined instead of inheriting the surrounding component's color. */
+a {
+  color: inherit;
+  text-decoration: none;
+}
