@@ -2,12 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { HashRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AI_MODES, gatherAccountSnapshot, markdownBlocks, requestSummary, type AiMode } from './ai'
 import { addDays, calendarRange, calendarViews, groupAppointments, parseDateKey, shiftCalendar, startOfDay, startOfWeek, toDateKey, type CalendarView } from './calendar'
-import { entities, homeTiles, listPageSize, optionSets, pipeline, timelineActivities, type EntityName, type FieldConfig } from './config'
+import { entities, homeTiles, listPageSize, optionSets, pipeline, timelineActivities, type Condition, type EntityName, type FieldConfig } from './config'
 import { createDataAdapter, toLookup, type CrmProperties, type CrmRecord, type CrmValue, type DataAdapter, type Lookup } from './data'
 import { formatDate } from './format'
 import { resolveFilterConditions, validateForm } from './form'
 import { I18nProvider, useI18n } from './i18n'
-import { buildAppointmentMetrics, metricBucketLabel, smoothLinePath, type MetricsPeriod } from './metrics'
+import { buildAppointmentMetrics, metricBucketLabel, shiftPeriod, smoothLinePath, type MetricsPeriod } from './metrics'
 import { languages, SettingsProvider, useSettings, type Language } from './settings'
 import './App.css'
 
@@ -20,8 +20,33 @@ const useData = () => {
   if (!adapter) throw new Error('Data adapter is unavailable')
   return adapter
 }
+
+type ToastState = { message: string; id: number } | null
+const ToastContext = createContext<(message: string) => void>(() => {})
+const useToast = () => useContext(ToastContext)
+function ToastHost({ toast }: { toast: ToastState }) {
+  if (!toast) return null
+  return <div className="toast" role="status" aria-live="polite" key={toast.id}>{toast.message}</div>
+}
 function AppProviders({ children, adapter = createDataAdapter() }: { children: ReactNode; adapter?: DataAdapter }) {
-  return <DataContext.Provider value={adapter}><SettingsProvider adapter={adapter}><I18nProvider>{children}</I18nProvider></SettingsProvider></DataContext.Provider>
+  const [toast, setToast] = useState<ToastState>(null)
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const showToast = useCallback((message: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    setToast({ message, id: Date.now() })
+    toastTimer.current = setTimeout(() => setToast(null), 2400)
+  }, [])
+  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current) }, [])
+  return <DataContext.Provider value={adapter}>
+    <SettingsProvider adapter={adapter}>
+      <I18nProvider>
+        <ToastContext.Provider value={showToast}>
+          {children}
+          <ToastHost toast={toast} />
+        </ToastContext.Provider>
+      </I18nProvider>
+    </SettingsProvider>
+  </DataContext.Provider>
 }
 
 /* ------------------------------------------------------------------ *
@@ -37,7 +62,7 @@ const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.g
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 const ENTITY_ICON: Record<EntityName, string> = {
-  account: 'building', contact: 'people', task: 'check', phonecall: 'phone', email: 'mail', appointment: 'calendarDot',
+  account: 'building', contact: 'people', task: 'check', phonecall: 'phone', email: 'mail', appointment: 'calendarDot', systemuser: 'person',
 }
 const LANG_LABELS: Record<Language, string> = { en: 'ENU', de: 'GER', es: 'ESP', ja: 'JPN' }
 
@@ -80,6 +105,7 @@ const headerTitle = (screen: string, seg: string[]) => {
   if (screen === 'list') return isEntityName(seg[1]) ? entities[seg[1]].displayName : ''
   if (screen === 'form') return isEntityName(seg[1]) ? (seg[2] ? entities[seg[1]].singular : `New ${entities[seg[1]].singular}`) : ''
   if (screen === 'calendar') return 'Calendar'
+  if (screen === 'dashboard') return 'Dashboard'
   if (screen === 'settings') return 'Settings'
   if (screen === 'upsell') return 'Do more with Resco'
   return 'Sales CRM'
@@ -162,7 +188,7 @@ const NAV_ITEMS = [
   { to: '/home', icon: 'home', key: 'nav_home', match: (s: string[]) => s[0] === 'home' || !s[0] },
   { to: '/calendar/agenda', icon: 'calendar', key: 'nav_calendar', match: (s: string[]) => s[0] === 'calendar' },
   { to: '/list/account', icon: 'building', key: 'nav_accounts', match: (s: string[]) => (s[0] === 'list' || s[0] === 'form') && s[1] === 'account' },
-  { to: '/list/contact', icon: 'people', key: 'nav_contacts', match: (s: string[]) => (s[0] === 'list' || s[0] === 'form') && s[1] === 'contact' },
+  { to: '/dashboard', icon: 'chart', key: 'nav_dashboard', match: (s: string[]) => s[0] === 'dashboard' },
 ] as const
 
 function BottomNav() {
@@ -183,6 +209,7 @@ function AppRoutes() {
     <main id="app-main">
       <Routes>
         <Route path="/home" element={<HomePage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/list/:entity" element={<ListPage />} />
         <Route path="/form/:entity/:id?" element={<FormPage />} />
         <Route path="/calendar/:view/:date?" element={<CalendarPage />} />
@@ -196,9 +223,30 @@ function AppRoutes() {
 }
 
 /* ------------------------------------------------------------------ *
+ * Dashboard
+ * ------------------------------------------------------------------ */
+function DashboardPage() {
+  const adapter = useData()
+  const [metricAppointments, setMetricAppointments] = useState<CrmRecord[] | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    adapter.query('appointment', { columns: ['scheduledstart', 'scheduledend', 'actualend', 'statecode'], pageSize: 1000 })
+      .then(setMetricAppointments)
+      .catch((cause) => setError(errorMessage(cause)))
+  }, [adapter])
+
+  if (error) return <StateBox kind="error" message={error} />
+  
+  return <div className="page fade-in">
+    <AppointmentMetricsCard rows={metricAppointments} />
+  </div>
+}
+
+/* ------------------------------------------------------------------ *
  * Home
  * ------------------------------------------------------------------ */
-type Dashboard = { accounts: number; pipeline: number; upcoming: number; today: CrmRecord[]; metricAppointments: CrmRecord[] }
+type Dashboard = { accounts: number; pipeline: number; upcoming: number; today: CrmRecord[] }
 function HomePage() {
   const adapter = useData()
   const { language, t } = useI18n()
@@ -214,11 +262,10 @@ function HomePage() {
       adapter.query('account', { columns: ['creditlimit', 'statecode'], pageSize: 500 }),
       adapter.query('appointment', { conditions: [{ field: 'scheduledstart', op: 'ge', value: start }, { field: 'scheduledstart', op: 'lt', value: weekEnd }], pageSize: 500 }),
       adapter.query('appointment', { conditions: [{ field: 'scheduledstart', op: 'ge', value: dayStart }, { field: 'scheduledstart', op: 'lt', value: dayEnd }], orderBy: 'scheduledstart', pageSize: 50 }),
-      adapter.query('appointment', { columns: ['scheduledstart', 'scheduledend', 'actualend', 'statecode'], pageSize: 1000 }),
-    ]).then(([accounts, upcoming, today, metricAppointments]) => setDashboard({
+    ]).then(([accounts, upcoming, today]) => setDashboard({
       accounts: accounts.filter((row) => row.properties.statecode == null || row.properties.statecode === 0).length,
       pipeline: accounts.reduce((sum, row) => sum + Number(row.properties.creditlimit ?? 0), 0),
-      upcoming: upcoming.length, today, metricAppointments,
+      upcoming: upcoming.length, today,
     })).catch((cause) => setError(errorMessage(cause)))
   }, [adapter])
   const today = dashboard?.today ?? []
@@ -277,7 +324,6 @@ function HomePage() {
       <div className="kpi"><div className="kpi-num">{dashboard?.accounts ?? '\u2013'}</div><div className="kpi-lbl">{t('home_kpi_accounts')}</div></div>
       <div className="kpi"><div className="kpi-num">{dashboard?.upcoming ?? '\u2013'}</div><div className="kpi-lbl">{t('home_kpi_upcoming')}</div></div>
     </div>
-    <AppointmentMetricsCard rows={dashboard?.metricAppointments ?? null} />
     <div className="sec-title"><h2>{t('home_workspace')}</h2></div>
     <div className="tiles">{homeTiles.map((tile) => {
       const entity = tile.kind === 'entity' ? entities[tile.entity] : null
@@ -336,13 +382,14 @@ function MetricsLineChart({ values, labels, activeIndex, tip }: {
 
 function AppointmentMetricsCard({ rows }: { rows: CrmRecord[] | null }) {
   const { language, t } = useI18n()
-  const [period, setPeriod] = useState<MetricsPeriod>('weekly')
+  const [period, setPeriod] = useState<MetricsPeriod>('monthly')
   const [focus, setFocus] = useState<number | null>(null)
   const metrics = useMemo(() => rows ? buildAppointmentMetrics(rows, period) : null, [period, rows])
   const values = metrics?.buckets.map((bucket) => bucket.completed) ?? []
   const labels = metrics?.buckets.map((bucket) => metricBucketLabel(bucket, period, language)) ?? []
   const activeIndex = focus ?? (values.length ? values.length - 1 : 0)
   const activeValue = values[activeIndex] ?? 0
+  const activeBucket = metrics?.buckets[activeIndex]
   const delta = !metrics
     ? '\u00A0'
     : metrics.percentChange == null
@@ -363,13 +410,17 @@ function AppointmentMetricsCard({ rows }: { rows: CrmRecord[] | null }) {
       {periods.map((item) => <button type="button" className={`cal-tab${period === item.id ? ' active' : ''}`} onClick={() => { setPeriod(item.id); setFocus(null) }} key={item.id}>{item.label}</button>)}
     </div>
     <div className="metrics-summary">
-      <div>
+      <Link to={activeBucket ? `/list/appointment?metric=completed&period=${period}&start=${activeBucket.start.toISOString()}` : '#'} className="metric-link" style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
         <div className="metrics-label" id="appointment-metrics-title">{t('metrics_completed')}</div>
-        <div className="metrics-total">{metrics?.current.completed ?? '\u2014'}</div>
-      </div>
+        <div className="metrics-total">{activeBucket?.completed ?? '\u2014'}</div>
+      </Link>
       <div className="metrics-secondary">
-        <div><span>{t('metrics_open')}</span><strong>{metrics?.current.open ?? '\u2014'}</strong></div>
-        <div><span>{t('metrics_canceled')}</span><strong>{metrics?.current.canceled ?? '\u2014'}</strong></div>
+        <Link to={activeBucket ? `/list/appointment?metric=open&period=${period}&start=${activeBucket.start.toISOString()}` : '#'} className="metric-link" style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+          <span>{t('metrics_open')}</span><strong>{activeBucket?.open ?? '\u2014'}</strong>
+        </Link>
+        <Link to={activeBucket ? `/list/appointment?metric=canceled&period=${period}&start=${activeBucket.start.toISOString()}` : '#'} className="metric-link" style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+          <span>{t('metrics_canceled')}</span><strong>{activeBucket?.canceled ?? '\u2014'}</strong>
+        </Link>
       </div>
     </div>
     <div className="metrics-delta">{delta}</div>
@@ -394,13 +445,43 @@ type StoredList = { search: string; filterId: string; page: number; rows: CrmRec
 const listState = new Map<EntityName, StoredList>()
 function ListPage() {
   const { entity: name } = useParams()
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
   const adapter = useData()
   const { language } = useI18n()
   const entity = isEntityName(name) ? entities[name] : null
   const key = entity?.logicalName
-  const stored = key ? listState.get(key) : undefined
+  
+  const metric = params.get('metric')
+  const metricStart = params.get('start')
+  const metricPeriod = params.get('period')
+  
+  const stored = key && !metric ? listState.get(key) : undefined
   const [search, setSearch] = useState(stored?.search ?? '')
-  const [filterId, setFilter] = useState(stored?.filterId ?? 'all')
+  const [filterId, setFilter] = useState(metric ? 'metric' : (stored?.filterId ?? 'all'))
+  
+  const activeFilters = useMemo(() => {
+    if (!entity) return []
+    const base = [...entity.list.filters]
+    if (metric && metricStart && metricPeriod) {
+      base.push({
+        id: 'metric',
+        label: `Filtered (${metric})`,
+        conditions: () => {
+          const from = new Date(metricStart)
+          const to = shiftPeriod(from, metricPeriod as MetricsPeriod, 1)
+          const dateField = (metric === 'completed' || metric === 'canceled') ? 'actualend' : 'scheduledstart'
+          const c: Condition[] = [{ field: dateField, op: 'ge', value: from }, { field: dateField, op: 'lt', value: to }]
+          if (metric === 'completed') c.push({ field: 'statecode', op: 'eq', value: 1 })
+          else if (metric === 'canceled') c.push({ field: 'statecode', op: 'eq', value: 2 })
+          else c.push({ field: 'statecode', op: 'in', value: [0, 3] })
+          return c
+        }
+      })
+    }
+    return base
+  }, [entity, metric, metricStart, metricPeriod])
+
   const [rows, setRows] = useState(stored?.rows ?? [])
   const [page, setPage] = useState(stored?.page ?? 1)
   const [hasMore, setHasMore] = useState(stored?.hasMore ?? true)
@@ -413,12 +494,12 @@ function ListPage() {
     if (!key) return
     setStatus('loading')
     try {
-      const next = await adapter.query(key, { columns: entities[key].list.columns, search: debouncedSearch, searchFields: entities[key].list.searchFields, conditions: resolveFilterConditions(entities[key].list.filters, filterId), orderBy: entities[key].list.orderBy, desc: entities[key].list.desc, page: targetPage, pageSize: listPageSize })
+      const next = await adapter.query(key, { columns: entities[key].list.columns, search: debouncedSearch, searchFields: entities[key].list.searchFields, conditions: resolveFilterConditions(activeFilters, filterId), orderBy: entities[key].list.orderBy, desc: entities[key].list.desc, page: targetPage, pageSize: listPageSize })
       setRows((current) => append ? [...current, ...next] : next)
       setHasMore(next.length === listPageSize)
       setStatus('ready')
     } catch (cause) { setError(errorMessage(cause)); setStatus('error') }
-  }, [adapter, debouncedSearch, filterId, key])
+  }, [adapter, debouncedSearch, filterId, key, activeFilters])
   useEffect(() => { setPage(1); void load(1, false) }, [load])
   useEffect(() => { if (key) listState.set(key, { search, filterId, page, rows, hasMore }) }, [filterId, hasMore, key, page, rows, search])
   if (!entity) return <Navigate to="/home" replace />
@@ -445,12 +526,17 @@ function ListPage() {
       ? <button type="button" className="list-row" onClick={() => toggle(row.id)} key={row.id}><div className={`row-check${selected.has(row.id) ? ' on' : ''}`} />{media}{body}</button>
       : <Link className="list-row" to={`/form/${entity.logicalName}/${row.id}`} key={row.id}>{media}{body}<div className="row-chev">{'\u203A'}</div></Link>
   }
+  const onFilterClick = (id: string) => {
+    if (metric) navigate(`/list/${entity?.logicalName}`, { replace: true })
+    setFilter(id)
+  }
+
   return <>
     <div className="searchbar">
       <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${entity.displayName.toLowerCase()}…`} />
       <button type="button" className={`select-btn${selectMode ? ' active' : ''}`} onClick={() => { setSelectMode(!selectMode); setSelected(new Set()) }}>{selectMode ? 'Cancel' : 'Select'}</button>
     </div>
-    <div className="chips">{entity.list.filters.map((filter) => <button type="button" className={`chip${filterId === filter.id ? ' active' : ''}`} onClick={() => setFilter(filter.id)} key={filter.id}>{filter.label}</button>)}</div>
+    <div className="chips">{activeFilters.map((filter) => <button type="button" className={`chip${filterId === filter.id ? ' active' : ''}`} onClick={() => onFilterClick(filter.id)} key={filter.id}>{filter.label}</button>)}</div>
     <div className="list">
       {status === 'loading' && rows.length === 0 && <StateBox kind="loading" message="Loading records…" />}
       {status === 'error' && <StateBox kind="error" message={`Could not load records. ${error}`} action={<button type="button" onClick={() => void load(page, false)}>Retry</button>} />}
@@ -476,6 +562,7 @@ function FormPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const adapter = useData()
+  const showToast = useToast()
   const entity = isEntityName(name) ? entities[name] : null
   const [record, setRecord] = useState<CrmRecord | null>(null)
   const [values, setValues] = useState<CrmProperties>({})
@@ -499,7 +586,7 @@ function FormPage() {
       setValues(next)
     }
   }, [adapter, entity, id, params])
-  if (!entity) return <Navigate to="/home" replace />
+  if (!entity || entity.logicalName === 'systemuser') return <Navigate to="/home" replace />
   const setValue = (field: string, value: CrmValue) => setValues((current) => ({ ...current, [field]: value }))
   const save = async (event: FormEvent) => {
     event.preventDefault()
@@ -516,6 +603,10 @@ function FormPage() {
         if (state === 1) payload.actualend = new Date()
       }
       const saved = await adapter.save(entity.logicalName, id, payload)
+      setRecord(saved)
+      setValues(saved.properties)
+      setStatus('ready')
+      showToast(`${entity.singular} saved`)
       navigate(`/form/${entity.logicalName}/${saved.id}`, { replace: true })
     }
     catch (cause) { setError(errorMessage(cause)); setStatus('ready') }

@@ -15,7 +15,7 @@ export type AppointmentMetrics = {
   percentChange: number | null
 }
 
-const startOfPeriod = (value: Date, period: MetricsPeriod) => {
+export const startOfPeriod = (value: Date, period: MetricsPeriod) => {
   const date = new Date(value)
   date.setHours(0, 0, 0, 0)
   if (period === 'weekly') {
@@ -27,7 +27,7 @@ const startOfPeriod = (value: Date, period: MetricsPeriod) => {
   return date
 }
 
-const shiftPeriod = (value: Date, period: MetricsPeriod, amount: number) => {
+export const shiftPeriod = (value: Date, period: MetricsPeriod, amount: number) => {
   const date = new Date(value)
   if (period === 'daily') date.setDate(date.getDate() + amount)
   else if (period === 'weekly') date.setDate(date.getDate() + amount * 7)

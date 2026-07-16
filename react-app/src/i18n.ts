@@ -6,6 +6,7 @@ const messages = {
   nav_calendar: { en: 'Calendar', de: 'Kalender', es: 'Calendario', ja: 'カレンダー' },
   nav_accounts: { en: 'Accounts', de: 'Firmen', es: 'Cuentas', ja: '取引先' },
   nav_contacts: { en: 'Contacts', de: 'Kontakte', es: 'Contactos', ja: '連絡先' },
+  nav_dashboard: { en: 'Dashboard', de: 'Dashboard', es: 'Panel', ja: 'ダッシュボード' },
   home_title: { en: 'Sales CRM', de: 'Sales CRM', es: 'CRM Ventas', ja: 'Sales CRM' },
   home_workspace: { en: 'Workspace', de: 'Arbeitsbereich', es: 'Área de trabajo', ja: 'ワークスペース' },
   greeting: { en: 'Good afternoon', de: 'Guten Tag', es: 'Buenas tardes', ja: 'こんにちは' },

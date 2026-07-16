@@ -1,4 +1,4 @@
-export type EntityName = 'account' | 'contact' | 'task' | 'phonecall' | 'email' | 'appointment'
+export type EntityName = 'account' | 'contact' | 'task' | 'phonecall' | 'email' | 'appointment' | 'systemuser'
 export type FieldType = 'text' | 'memo' | 'datetime' | 'money' | 'picklist' | 'lookup' | 'boolean' | 'readonly'
 export type Condition = { field: string; op: string; value?: unknown }
 export type FilterConfig = { id: string; label: string; conditions: Condition[] | (() => Condition[]) }
@@ -69,7 +69,7 @@ const activity = (label: string, fields: FieldConfig[]) => ({
       1: optionSets.activity_statecode[1],
       2: optionSets.activity_statecode[2],
     } },
-    { name: 'ownerid', label: 'Owner', type: 'lookup' },
+    { name: 'ownerid', label: 'Owner', type: 'lookup', targets: ['systemuser'] },
   ] as FieldConfig[] }],
 })
 
@@ -96,7 +96,7 @@ export const entities: Record<EntityName, EntityConfig> = {
           { name: 'emailaddress1', label: 'Email', type: 'text' },
           { name: 'websiteurl', label: 'Website', type: 'text' },
           { name: 'industrycode', label: 'Industry', type: 'picklist', options: optionSets.industrycode },
-          { name: 'ownerid', label: 'Owner', type: 'lookup' },
+          { name: 'ownerid', label: 'Owner', type: 'lookup', targets: ['systemuser'] },
         ]),
         { label: 'Sales Pipeline', pipeline: true, fields: [
           { name: 'accountcategorycode', label: 'Sales Stage', type: 'picklist', options: pipeline.stageOptions },
@@ -136,7 +136,7 @@ export const entities: Record<EntityName, EntityConfig> = {
         { name: 'telephone1', label: 'Business Phone', type: 'text' },
         { name: 'emailaddress1', label: 'Email', type: 'text' },
         { name: 'preferredcontactmethodcode', label: 'Preferred Contact Method', type: 'picklist', options: optionSets.preferredcontactmethodcode },
-        { name: 'ownerid', label: 'Owner', type: 'lookup' },
+        { name: 'ownerid', label: 'Owner', type: 'lookup', targets: ['systemuser'] },
       ]),
     },
   },
@@ -189,6 +189,12 @@ export const entities: Record<EntityName, EntityConfig> = {
       { name: 'scheduledend', label: 'End Time', type: 'datetime', required: true },
       { name: 'prioritycode', label: 'Priority', type: 'picklist', options: optionSets.prioritycode },
     ]),
+  },
+  systemuser: {
+    logicalName: 'systemuser', idField: 'systemuserid', displayName: 'Users', singular: 'User', primaryField: 'fullname',
+    color: '#666666', tint: '#eeeeee',
+    list: { columns: ['fullname', 'internalemailaddress'], searchFields: ['fullname'], filters: [all], orderBy: 'fullname', desc: false },
+    form: { sections: [] },
   },
 }
 

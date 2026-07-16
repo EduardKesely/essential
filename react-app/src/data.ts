@@ -47,6 +47,7 @@ const supplementalColumns: Record<EntityName, readonly string[]> = {
   phonecall: ['modifiedon'],
   email: ['createdon', 'modifiedon'],
   appointment: ['modifiedon', 'statuscode', 'actualstart', 'actualend'],
+  systemuser: ['internalemailaddress', 'isdisabled'],
 }
 
 /**
@@ -289,8 +290,12 @@ export const sampleData: Record<EntityName, CrmRecord[]> = {
     { entityName: 'email', id: 'mail-1', properties: { activityid: 'mail-1', subject: 'Site rollout summary', createdon: iso(-1, 14), directioncode: true, statecode: 1, regardingobjectid: lookup('acc-1', 'account', 'Northwind Field Services') } },
   ],
   appointment: [
-    { entityName: 'appointment', id: 'apt-1', properties: { activityid: 'apt-1', subject: 'Northwind discovery workshop', scheduledstart: iso(0, 10), scheduledend: iso(0, 11), location: 'Berlin HQ', statecode: 3, regardingobjectid: lookup('acc-1', 'account', 'Northwind Field Services') } },
-    { entityName: 'appointment', id: 'apt-2', properties: { activityid: 'apt-2', subject: 'Store modernization review', scheduledstart: iso(3, 13), scheduledend: iso(3, 14), location: 'Madrid', statecode: 3, regardingobjectid: lookup('acc-2', 'account', 'Contoso Retail Group') } },
+    { entityName: 'appointment', id: 'apt-1', properties: { activityid: 'apt-1', subject: 'Northwind discovery workshop', scheduledstart: iso(0, 10), scheduledend: iso(0, 11), location: 'Berlin HQ', statecode: 3, regardingobjectid: lookup('acc-1', 'account', 'Northwind Field Services'), ownerid: lookup('user-1', 'systemuser', 'Ada Lovelace') } },
+    { entityName: 'appointment', id: 'apt-2', properties: { activityid: 'apt-2', subject: 'Store modernization review', scheduledstart: iso(3, 13), scheduledend: iso(3, 14), location: 'Madrid', statecode: 3, regardingobjectid: lookup('acc-2', 'account', 'Contoso Retail Group'), ownerid: lookup('user-1', 'systemuser', 'Ada Lovelace') } },
+  ],
+  systemuser: [
+    { entityName: 'systemuser', id: 'user-1', properties: { systemuserid: 'user-1', fullname: 'Ada Lovelace', internalemailaddress: 'ada@resco.example' } },
+    { entityName: 'systemuser', id: 'user-2', properties: { systemuserid: 'user-2', fullname: 'Grace Hopper', internalemailaddress: 'grace@resco.example' } },
   ],
 }
 
@@ -304,6 +309,10 @@ const matches = (value: CrmValue, condition: Condition) => {
   if (condition.op === 'null') return value == null
   if (condition.op === 'not-null') return value != null
   if (condition.op === 'like') return String(left ?? '').toLowerCase().includes(String(right ?? '').replace(/%/g, '').toLowerCase())
+  if (condition.op === 'in') {
+    const values = Array.isArray(condition.value) ? condition.value : [condition.value]
+    return values.some((item) => comparable(item as CrmValue) === left)
+  }
   const leftTime = dateTime(left)
   const rightTime = dateTime(right)
   if (condition.op === 'ge') return leftTime >= rightTime

@@ -45,7 +45,7 @@ describe('dashboard behavior', () => {
       { entityName: 'appointment', id: 'metric-open', properties: { activityid: 'metric-open', subject: 'Open metric visit', statecode: 3, scheduledstart: at(0, 14), scheduledend: at(0, 15) } },
       { entityName: 'appointment', id: 'metric-canceled', properties: { activityid: 'metric-canceled', subject: 'Canceled metric visit', statecode: 2, scheduledend: at(0, 9), actualend: at(0, 9) } },
     ]
-    open('#/home', new MockDataAdapter(seed))
+    open('#/dashboard', new MockDataAdapter(seed))
 
     expect(await screen.findByText('Completed visits')).toBeInTheDocument()
     const card = screen.getByLabelText('Completed visits trend').closest('.metrics-card')
@@ -98,6 +98,7 @@ describe('generic form behavior', () => {
 
     await waitFor(() => expect(save).toHaveBeenCalledWith('contact', undefined, expect.objectContaining({ lastname: 'Tester' })))
     await waitFor(() => expect(window.location.hash).toMatch(/^#\/form\/contact\/contact-/))
+    expect(await screen.findByRole('status')).toHaveTextContent('Contact saved')
   })
 
   it('selects a lookup using the accessible record picker', async () => {

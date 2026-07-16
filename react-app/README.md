@@ -6,7 +6,8 @@ Mobile-first React/TypeScript replacement for the Essential Resco CRM web resour
 
 - `src/data.ts` — testable adapter boundary. `MobileCrmAdapter` uses FetchXml, DynamicEntity, Reference, Application sync/files, and `MobileCRM.Services.HttpWebRequest`; `MockDataAdapter` supplies browser development data.
 - `src/config.ts` — entity list/form/filter/pipeline metadata for standard Dataverse tables.
-- `src/App.tsx` — HashRouter shell and feature screens: dashboard, generic lists/forms, account intelligence, calendar, settings, and upsell.
+- `src/App.tsx` — HashRouter shell and feature screens: home, dashboard metrics, generic lists/forms, account intelligence, calendar, settings, and upsell.
+- `src/metrics.ts` — appointment completion metrics and SVG trend chart for the Dashboard screen.
 - `src/calendar.ts`, `src/ai.ts`, `src/form.ts`, `src/format.ts` — pure range, provider/prompt, validation/filter, and formatting helpers.
 - `src/settings.ts`, `src/i18n.ts` — durable settings contract (`crm_settings` plus `crm_settings_backup.json`) and locale fallback.
 
@@ -35,7 +36,7 @@ npm run preview
 The Vitest suite uses behavior assertions and accessible roles, labels, and names rather than snapshots. It covers:
 
 - a realistic MobileCRM global contract for FetchXml, DynamicEntity/Reference CRUD, synchronization, native HTTP, files, and URL opening;
-- dashboard, list search/filter/bulk delete, generic form validation/save, lookup selection, both account AI modes, and all calendar views;
+- home KPIs, dashboard metrics (completed/open/canceled + period switching), list search/filter/bulk delete, generic form validation/save, lookup selection, appointment status save, both account AI modes, and all calendar views;
 - offline mock startup, large-dataset paging, user-facing query/request failures, and settings recovery from localStorage or the file backup.
 
 Tests restore MobileCRM globals, browser stubs, and fake timers after each case. Native bridge injection, WebView file permissions, device synchronization lifecycle, swipe/touch behavior, safe areas, and provider connectivity still require the device checklist below.
@@ -64,7 +65,7 @@ replacing the ESSENTIAL `www` root.
 - Test offline and online list search, chips, load-more, back-state restoration, select mode, and bulk delete.
 - Create/update/delete every configured entity; verify required fields, option sets, dates, money, lookups, account/location prefills, and quick-add links.
 - Exercise agenda/day/week/month navigation, swipe, Today, appointment open/create, and browser back.
-- Confirm dashboard next-visit highlighting and manual sync completion/error behavior.
+- Confirm home next-visit highlighting, Dashboard metrics chart and period tabs, and manual sync (native login UI via `synchronizeOnForeground`).
 - On an existing account, test both AI modes with OpenAI and OpenRouter keys. Confirm traffic uses native `HttpWebRequest`, errors are actionable, copy works, and generated text cannot inject markup.
 - Restart and synchronize the app; confirm API key, language, and theme survive via WebView storage/file backup.
 - Verify the Resco upsell opens through the native URL API.
