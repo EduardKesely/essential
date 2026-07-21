@@ -98,7 +98,7 @@
 
 	function triggerSync() {
 		if (isSyncing) { return; }
-		if (typeof MobileCRM === "undefined" || !MobileCRM.Application || !MobileCRM.Application.synchronize) {
+		if (typeof MobileCRM === "undefined" || !MobileCRM.Application || (!MobileCRM.Application.synchronizeOnForeground && !MobileCRM.Application.synchronize)) {
 			alert("Synchronization is only available inside the Resco Mobile CRM app.");
 			return;
 		}
@@ -106,8 +106,14 @@
 		$sync.classList.add("syncing");
 		$sync.disabled = true;
 		try {
-			// backgroundOnly=false => allow an immediate foreground sync
-			MobileCRM.Application.synchronize(false);
+			// synchronizeOnForeground forces the full interactive sync (login/setup dialog when
+			// needed, standard progress UI) and is required to pull down new customization files
+			// (HTML/JS/CSS). Plain synchronize() may silently stay in the background and skip that.
+			if (typeof MobileCRM.Application.synchronizeOnForeground === "function") {
+				MobileCRM.Application.synchronizeOnForeground(true);
+			} else {
+				MobileCRM.Application.synchronize(false);
+			}
 		} catch (e) {
 			resetSyncButton();
 			alert("Could not start synchronization: " + e);
@@ -953,6 +959,17 @@
 			editors.forEach(function (ed) {
 				changes[ed.field.name] = ed.getValue();
 			});
+
+			// entity-level cross-field validation (e.g. start <= end) — catch bad data
+			// before it ever reaches sync, where the server would only reject it later.
+			if (cfg.form.validate) {
+				var merged = {};
+				for (var pk in props) { if (props.hasOwnProperty(pk)) { merged[pk] = props[pk]; } }
+				for (var ck in changes) { if (changes.hasOwnProperty(ck)) { merged[ck] = changes[ck]; } }
+				var errKey = cfg.form.validate(merged);
+				if (errKey) { alert(I18N.t(errKey)); return; }
+			}
+
 			saveBtn.disabled = true;
 			saveBtn.textContent = I18N.t("btn_saving");
 			DataService.saveRecord(entityName, id, changes, function () {
@@ -1036,6 +1053,29 @@
 			};
 		});
 		$main.appendChild(langCard);
+
+		// ── Switch App / Organization ────────────────────────────
+		var switchAppCard = el('<div class="form-section"><div class="card">' +
+			'<h2>' + esc(I18N.t("settings_switch_app_label")) + '</h2>' +
+			'<div class="set-hint">' + esc(I18N.t("settings_switch_app_hint")) + '</div>' +
+			'<button type="button" class="btn-secondary" id="set-switch-app" style="margin-top:10px;">' + esc(I18N.t("settings_switch_app_btn")) + '</button>' +
+			'</div></div>');
+		switchAppCard.querySelector("#set-switch-app").onclick = function () {
+			try {
+				if (typeof MobileCRM !== "undefined" && MobileCRM.UI && MobileCRM.UI.HomeForm && typeof MobileCRM.UI.HomeForm.openHomeItemAsync === "function") {
+					// Our home screen is a UI Replacement iframe, so the classic native
+					// home form (which hosts the Setup screen) is currently hidden.
+					// Reveal it first, otherwise Setup has nothing to open into.
+					if (typeof MobileCRM.UI.HomeForm.hideUIReplacement === "function") {
+						try { MobileCRM.UI.HomeForm.hideUIReplacement(); } catch (e2) { /* ignore */ }
+					}
+					MobileCRM.UI.HomeForm.openHomeItemAsync("@Setup", function (msg) { alert(msg); });
+				} else {
+					alert(I18N.t("settings_switch_app_unavailable"));
+				}
+			} catch (e) { alert(I18N.t("settings_switch_app_unavailable")); }
+		};
+		$main.appendChild(switchAppCard);
 
 		// ── Save button ─────────────────────────────────────────
 		var saveBtn = el('<button class="btn-primary">' + esc(I18N.t("btn_save")) + '</button>');

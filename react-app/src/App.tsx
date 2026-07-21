@@ -563,6 +563,7 @@ function FormPage() {
   const navigate = useNavigate()
   const adapter = useData()
   const showToast = useToast()
+  const { t } = useI18n()
   const entity = isEntityName(name) ? entities[name] : null
   const [record, setRecord] = useState<CrmRecord | null>(null)
   const [values, setValues] = useState<CrmProperties>({})
@@ -592,6 +593,13 @@ function FormPage() {
     event.preventDefault()
     const missing = validateForm(fields, values)
     if (missing.length) { setError(`Please fill in: ${missing.join(', ')}`); return }
+    // entity-level cross-field validation (e.g. start <= end) — catch bad data before
+    // it ever reaches sync, where the server would only reject it later.
+    if (entity.form.validate) {
+      const merged = { ...record?.properties, ...values }
+      const errKey = entity.form.validate(merged)
+      if (errKey) { setError(t(errKey as Parameters<typeof t>[0])); return }
+    }
     setStatus('saving'); setError('')
     try {
       const payload = { ...values }
@@ -969,6 +977,7 @@ function CalendarPage() {
  * Settings & upsell
  * ------------------------------------------------------------------ */
 function SettingsPage() {
+  const adapter = useData()
   const { settings, updateSettings } = useSettings()
   const [draft, setDraft] = useState(settings)
   const [saved, setSaved] = useState(false)
@@ -992,6 +1001,11 @@ function SettingsPage() {
     <div className="form-section"><div className="card">
       <h2>Language</h2>
       <div className="set-seg">{languages.map((lang) => <button type="button" key={lang} className={`set-opt${draft.lang === lang ? ' active' : ''}`} onClick={() => setDraft({ ...draft, lang })}>{LANG_LABELS[lang]}</button>)}</div>
+    </div></div>
+    <div className="form-section"><div className="card">
+      <h2>App / Organization</h2>
+      <div className="set-hint">If your account has access to multiple Resco apps or projects, open Setup to switch between them.</div>
+      <button type="button" className="btn-secondary" style={{ marginTop: 10 }} onClick={() => void adapter.openSetup()}>Open Setup {'\u2192'}</button>
     </div></div>
     <button className="btn-primary">{saved ? 'Settings saved.' : 'Save'}</button>
   </form>

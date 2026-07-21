@@ -31,6 +31,8 @@ export interface DataAdapter {
   synchronize(): Promise<void>
   request(request: HttpRequest): Promise<HttpResponse>
   openUrl(url: string): Promise<void>
+  /** Opens the native Setup screen, where users with access to multiple grouped app projects can switch between them. */
+  openSetup(): Promise<void>
   readSettingsFile(fileName: string): Promise<string | null>
   writeSettingsFile(fileName: string, content: string): Promise<void>
 }
@@ -251,6 +253,27 @@ export class MobileCrmAdapter implements DataAdapter {
     return Promise.resolve()
   }
 
+  openSetup(): Promise<void> {
+    return new Promise((resolve) => {
+      try {
+        // Our home screen is a UI Replacement iframe, so the classic native home
+        // form (which hosts the Setup screen) is currently hidden. Reveal it first,
+        // otherwise Setup has no native chrome to open into.
+        if (typeof MobileCRM.UI.HomeForm.hideUIReplacement === 'function') {
+          try {
+            MobileCRM.UI.HomeForm.hideUIReplacement()
+          } catch {
+            /* ignore */
+          }
+        }
+        MobileCRM.UI.HomeForm.openHomeItemAsync('@Setup', () => resolve())
+        resolve()
+      } catch {
+        resolve()
+      }
+    })
+  }
+
   readSettingsFile(fileName: string): Promise<string | null> {
     return new Promise((resolve) => MobileCRM.Application.readFile(fileName, resolve, () => resolve(null), null))
   }
@@ -376,6 +399,7 @@ export class MockDataAdapter implements DataAdapter {
     }
   }
   async openUrl(url: string): Promise<void> { window.open(url, '_blank', 'noopener,noreferrer') }
+  async openSetup(): Promise<void> { console.info('[mock] openSetup: would open native Setup screen to switch apps/organizations') }
   async readSettingsFile(fileName: string): Promise<string | null> { return this.files.get(fileName) ?? null }
   async writeSettingsFile(fileName: string, content: string): Promise<void> { this.files.set(fileName, content) }
 }

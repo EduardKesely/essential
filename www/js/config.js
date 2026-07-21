@@ -425,7 +425,17 @@ var AppConfig = (function () {
 							{ name: "ownerid", label: "Owner", type: "lookup" }
 						]
 					}
-				]
+				],
+				// Dataverse rejects appointment create/update when start > end — this bounces
+				// back only during sync (long after the user has moved on), so validate up
+				// front and block the save instead. Returns an i18n key, or null if valid.
+				validate: function (p) {
+					if (!p.scheduledstart || !p.scheduledend) { return null; }
+					var s = p.scheduledstart instanceof Date ? p.scheduledstart : new Date(p.scheduledstart);
+					var e = p.scheduledend instanceof Date ? p.scheduledend : new Date(p.scheduledend);
+					if (isNaN(s.getTime()) || isNaN(e.getTime())) { return null; }
+					return s.getTime() > e.getTime() ? "form_appt_bad_dates" : null;
+				}
 			}
 		}
 	};

@@ -88,6 +88,7 @@ var I18N = (function () {
 		form_new_prefix: { en: "New ", de: "Neu: ", es: "Nuevo/a ", ja: "新規 " },
 		form_save_failed:{ en: "Save failed: ", de: "Speichern fehlgeschlagen: ", es: "Error al guardar: ", ja: "保存エラー: " },
 		form_required:   { en: "Please fill in: ", de: "Bitte ausfüllen: ", es: "Por favor complete: ", ja: "必須入力: " },
+		form_appt_bad_dates: { en: "End time must be after the start time.", de: "Die Endzeit muss nach der Startzeit liegen.", es: "La hora de finalización debe ser posterior a la hora de inicio.", ja: "終了時刻は開始時刻より後にしてください。" },
 		form_cannot_open:{ en: "Cannot open record: missing id.", de: "Datensatz kann nicht geöffnet werden: fehlende ID.", es: "No se puede abrir el registro: sin ID.", ja: "レコードを開けません: IDがありません。" },
 		form_load_failed:{ en: "Failed to load record.", de: "Datensatz konnte nicht geladen werden.", es: "Error al cargar el registro.", ja: "レコードの読み込みに失敗しました。" },
 		form_section_general: { en: "General", de: "Allgemein", es: "General", ja: "基本情報" },
@@ -186,6 +187,10 @@ var I18N = (function () {
 		settings_theme_dark:  { en: "Dark",  de: "Dunkel",  es: "Oscuro",ja: "ダーク" },
 		settings_lang_label:  { en: "Language", de: "Sprache",  es: "Idioma",    ja: "言語" },
 		settings_saved:       { en: "Settings saved.", de: "Einstellungen gespeichert.", es: "Configuración guardada.", ja: "設定を保存しました。" },
+		settings_switch_app_label: { en: "App / Organization", de: "App / Organisation", es: "App / Organización", ja: "アプリ／組織" },
+		settings_switch_app_hint:  { en: "If your account has access to multiple Resco apps or projects, open Setup to switch between them.", de: "Wenn Ihr Konto Zugriff auf mehrere Resco-Apps oder -Projekte hat, öffnen Sie Setup, um zu wechseln.", es: "Si su cuenta tiene acceso a varias apps o proyectos de Resco, abra Configuración para cambiar entre ellos.", ja: "アカウントが複数のRescoアプリ／プロジェクトにアクセスできる場合は、セットアップを開いて切り替えてください。" },
+		settings_switch_app_btn:   { en: "Open Setup \u2192", de: "Setup öffnen \u2192", es: "Abrir configuración \u2192", ja: "セットアップを開く \u2192" },
+		settings_switch_app_unavailable: { en: "Not available in this environment. Open Setup from the app menu on your device.", de: "In dieser Umgebung nicht verfügbar. Öffnen Sie Setup über das App-Menü auf Ihrem Gerät.", es: "No disponible en este entorno. Abra Configuración desde el menú de la app en su dispositivo.", ja: "この環境では利用できません。デバイスのアプリメニューからセットアップを開いてください。" },
 
 		/* ── AI Summary ──────────────────────────────────────────────── */
 		ai_badge:        { en: "AI Summary", de: "KI-Zusammenfassung", es: "Resumen IA", ja: "AI要約" },

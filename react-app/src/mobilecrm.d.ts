@@ -103,6 +103,20 @@ declare namespace MobileCRM {
     function openUrl(url: string): void
   }
 
+  namespace UI {
+    namespace HomeForm {
+      function openHomeItemAsync(
+        name: string,
+        errorCallback?: MobileCRMFailure,
+        scope?: unknown,
+      ): void
+      /** Hides the UI Replacement iframe and shows the classic native home form. */
+      function hideUIReplacement(): void
+      /** Restores the previously hidden UI Replacement iframe and hides the classic home form. */
+      function restoreUIReplacement(): void
+    }
+  }
+
   namespace Services {
     type HttpWebResponse = { responseCode?: number; status?: number; responseText?: string }
     class HttpWebRequest {

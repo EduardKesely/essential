@@ -61,6 +61,7 @@ const messages = {
   promo_title: { en: 'Inspections, audits & smart forms', de: 'Inspektionen, Audits & Formulare', es: 'Inspecciones, auditorías y formularios', ja: '点検・監査・スマートフォーム' },
   promo_text: { en: 'All-in-one on the Resco platform you already use.', de: 'Alles auf der Resco-Plattform, die Sie bereits nutzen.', es: 'Todo en la plataforma Resco que ya usa.', ja: 'すでに使用しているRescoプラットフォームで。' },
   promo_cta: { en: 'Explore', de: 'Entdecken', es: 'Explorar', ja: '詳細' },
+  form_appt_bad_dates: { en: 'End time must be after the start time.', de: 'Die Endzeit muss nach der Startzeit liegen.', es: 'La hora de finalización debe ser posterior a la hora de inicio.', ja: '終了時刻は開始時刻より後にしてください。' },
 } as const
 
 export type MessageKey = keyof typeof messages

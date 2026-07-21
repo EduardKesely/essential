@@ -26,7 +26,12 @@ export type EntityConfig = {
     orderBy: string
     desc: boolean
   }
-  form: { sections: { label: string; pipeline?: boolean; fields: FieldConfig[] }[]; showTimeline?: boolean }
+  form: {
+    sections: { label: string; pipeline?: boolean; fields: FieldConfig[] }[]
+    showTimeline?: boolean
+    /** Cross-field validation run before save; returns an i18n key, or null if valid. */
+    validate?: (props: Record<string, unknown>) => string | null
+  }
 }
 
 export const pipeline = {
@@ -183,12 +188,24 @@ export const entities: Record<EntityName, EntityConfig> = {
       ],
       orderBy: 'scheduledstart', desc: true,
     },
-    form: activity('Appointment', [
+    form: {
+      ...activity('Appointment', [
       { name: 'location', label: 'Location', type: 'text' },
       { name: 'scheduledstart', label: 'Start Time', type: 'datetime', required: true },
       { name: 'scheduledend', label: 'End Time', type: 'datetime', required: true },
       { name: 'prioritycode', label: 'Priority', type: 'picklist', options: optionSets.prioritycode },
-    ]),
+      ]),
+      // Dataverse rejects appointment create/update when start > end — this bounces
+      // back only during sync (long after the user has moved on), so validate up
+      // front and block the save instead. Returns an i18n key, or null if valid.
+      validate: (p: Record<string, unknown>) => {
+        if (!p.scheduledstart || !p.scheduledend) return null
+        const s = p.scheduledstart instanceof Date ? p.scheduledstart : new Date(p.scheduledstart as string)
+        const e = p.scheduledend instanceof Date ? p.scheduledend : new Date(p.scheduledend as string)
+        if (isNaN(s.getTime()) || isNaN(e.getTime())) return null
+        return s.getTime() > e.getTime() ? 'form_appt_bad_dates' : null
+      },
+    },
   },
   systemuser: {
     logicalName: 'systemuser', idField: 'systemuserid', displayName: 'Users', singular: 'User', primaryField: 'fullname',

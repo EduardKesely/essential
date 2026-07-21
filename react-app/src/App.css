@@ -522,6 +522,13 @@ svg { width: 100%; height: 100%; display: block; }
 }
 .btn-primary[disabled] { opacity: .55; }
 
+.btn-secondary {
+	width: 100%; padding: 0 16px; height: 46px; border: 1px solid var(--border); border-radius: 14px;
+	background: var(--surface-2, var(--surface)); color: var(--text); font-size: 14.5px; font-weight: 600;
+	cursor: pointer; font-family: var(--font); transition: background .12s ease, transform .08s ease;
+}
+.btn-secondary:active { transform: translateY(1px) scale(.99); background: var(--border); }
+
 /* ---------------- toast ---------------- */
 .toast {
 	position: fixed; left: 50%; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 16px);
