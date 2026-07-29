@@ -4,8 +4,7 @@ Offline-HTML Sales CRM for [Resco Mobile CRM](https://www.resco.net/), built wit
 (no custom tables, no Dynamics 365 restricted tables such as Lead / Opportunity / Quote / Order).
 
 - **Repository:** [github.com/EduardKesely/essential](https://github.com/EduardKesely/essential)
-- **Active Woodford project:** essential_new (`26cb9520-6686-f111-ab0f-6045bde0b769`)
-- **Legacy reference project:** ESSENTIAL (`db7abd6f-8573-f111-ab0e-7c1e5236c7c6`) — not the active deploy target
+- **Woodford project:** essential_new (`26cb9520-6686-f111-ab0f-6045bde0b769`)
 - **Stack:** React 19, TypeScript, Vite (classic IIFE bundle for Resco WebViews)
 
 ## Features
@@ -100,8 +99,6 @@ Uploading files does **not** publish the project. After every upload:
 5. In Woodford: **Validate + Publish**.
 6. On the device: **Sync** the app.
 
-See [`CUTOVER.md`](CUTOVER.md) for production cutover, acceptance gates, and rollback.
-
 ## Publish & test checklist
 
 1. Home → Accounts list → open account → pipeline, contacts, timeline
@@ -112,7 +109,3 @@ See [`CUTOVER.md`](CUTOVER.md) for production cutover, acceptance gates, and rol
 6. Sync button on Home → native sync UI and login when required
 7. Bottom nav → **Dashboard** → metrics chart; switch Daily / Weekly / Monthly
 8. Open appointment → change status to Completed → save → verify on Dashboard
-
-## Rollback
-
-Restore the previously published Woodford project version (or re-upload a tagged Git release artifact from `dist/www`), Validate + Publish, and synchronize devices. Settings use `crm_settings` / `crm_settings_backup.json` and survive client rebuilds. The previous vanilla client is recoverable from Git history if needed.

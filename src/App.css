@@ -1129,8 +1129,7 @@ body[data-theme="dark"] .set-input:focus {
 body[data-theme="dark"] .set-hint { color: var(--text-3); }
 
 /* =========================================================================
- * React-specific additions (kept minimal, appended after the verbatim
- * vanilla stylesheet so the shared visual system is never overridden).
+ * App-specific additions kept after the shared design-system stylesheet.
  * ========================================================================= */
 /* Inline validation error shown under a form (React uses role="alert" here). */
 .inline-error {
@@ -1140,11 +1139,9 @@ body[data-theme="dark"] .set-hint { color: var(--text-3); }
 }
 
 /* .evt is a React Router <Link> (an <a>, inline by default) wrapping two
- * block-level <div>s (.evt-time/.evt-title). The vanilla app builds it as a
- * plain <div>, so app.css never forces `display` on it — on an inline
- * anchor the block children force the browser to fragment the background/
- * border/padding across separate line boxes, producing a thin sliver
- * instead of one rounded card. Restore block layout to match vanilla. */
+ * block-level <div>s (.evt-time/.evt-title). Force block layout so the
+ * background/border/padding render as one rounded card instead of a thin
+ * sliver across fragmented line boxes. */
 a.evt { display: block; }
 
 /* Home appointment metrics — line/area chart matching field-sales card style. */
