@@ -210,7 +210,7 @@ export class MobileCrmAdapter implements DataAdapter {
         MobileCRM.Application.onSyncFinished(done)
         // forceLogin=true opens the full sync login dialog (URL, user,
         // organization, password) — same interactive setup screen the user
-        // expects from the native Sync / www experience. forceLogin=false only
+        // expects from the native Sync experience. forceLogin=false only
         // shows credentials when the password is not saved.
         if (typeof MobileCRM.Application.synchronizeOnForeground === 'function') {
           MobileCRM.Application.synchronizeOnForeground(true)

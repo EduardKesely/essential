@@ -126,6 +126,20 @@ describe('generic form behavior', () => {
       actualend: expect.any(Date),
     })))
   })
+
+  it('blocks appointment save when end time is before start time', async () => {
+    const adapter = new MockDataAdapter()
+    const save = vi.spyOn(adapter, 'save')
+    open('#/form/appointment', adapter)
+
+    fireEvent.change(await screen.findByLabelText(/Subject/), { target: { value: 'Bad range visit' } })
+    fireEvent.change(screen.getByLabelText(/Start Time/), { target: { value: '2030-01-02T15:00' } })
+    fireEvent.change(screen.getByLabelText(/End Time/), { target: { value: '2030-01-02T14:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('End time must be after the start time.')
+    expect(save).not.toHaveBeenCalled()
+  })
 })
 
 describe('account intelligence behavior', () => {

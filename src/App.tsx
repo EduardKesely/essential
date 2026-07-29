@@ -163,7 +163,7 @@ function Header() {
     try {
       await adapter.synchronize()
     } catch (error) {
-      // Matches the vanilla app's error handling (www/js/app.js triggerSync):
+      // Native sync errors surface through onSyncFinished / the sync UI.
       // a genuine failure to even start the sync (e.g. bridge unavailable)
       // is surfaced with a plain alert, not a custom banner.
       alert(`Could not start synchronization: ${error instanceof Error ? error.message : String(error)}`)

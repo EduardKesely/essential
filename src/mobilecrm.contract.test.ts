@@ -17,6 +17,8 @@ function installMobileCrmStub() {
     syncCallback: null as (() => void) | null,
     synchronize: vi.fn(),
     synchronizeOnForeground: vi.fn(),
+    hideUIReplacement: vi.fn(),
+    openHomeItemAsync: vi.fn(),
   }
 
   class FilterStub {
@@ -159,6 +161,12 @@ function installMobileCrmStub() {
       },
       openUrl: (url: string) => { state.openedUrl = url },
     },
+    UI: {
+      HomeForm: {
+        hideUIReplacement: state.hideUIReplacement,
+        openHomeItemAsync: state.openHomeItemAsync,
+      },
+    },
   })
 
   return state
@@ -274,5 +282,15 @@ describe('MobileCRM adapter contract', () => {
     await expect(adapter.readSettingsFile('missing.json')).resolves.toBeNull()
     await adapter.openUrl('https://www.resco.net/')
     expect(state.openedUrl).toBe('https://www.resco.net/')
+  })
+
+  it('hides UI Replacement before opening the native Setup home item', async () => {
+    const adapter = new MobileCrmAdapter()
+    await adapter.openSetup()
+    expect(state.hideUIReplacement).toHaveBeenCalledOnce()
+    expect(state.openHomeItemAsync).toHaveBeenCalledWith('@Setup', expect.any(Function))
+    expect(state.hideUIReplacement.mock.invocationCallOrder[0]).toBeLessThan(
+      state.openHomeItemAsync.mock.invocationCallOrder[0],
+    )
   })
 })
